@@ -33,8 +33,11 @@
     button.who:empty { display: none; }
     /* 대여 화면: 학급이 골라져 있으면 요약 한 줄 */
     .selsum { display: flex; justify-content: space-between; align-items: center; gap: 12px; }
-    .selsum .sumcls { font-size: 20px; font-weight: 700; margin-bottom: 2px; }
-    .selsum .chip { flex-shrink: 0; }
+    .selsum { margin-bottom: 14px; }
+    .selsum .sumcls { font-size: 20px; font-weight: 700; min-width: 0; }
+    .selsum .chip, .selhead .chip { flex-shrink: 0; }
+    .selhead { display: flex; justify-content: space-between; align-items: center; gap: 12px; margin-bottom: 8px; }
+    .selhead h2 { margin: 0; }
     .card { background: var(--card); border: 1px solid var(--line); border-radius: 16px; padding: 16px; margin-bottom: 12px; }
     h1 { font-size: 20px; margin: 0 0 8px; }
     h2 { font-size: 15px; margin: 0 0 8px; color: var(--muted); font-weight: 600; }
@@ -290,7 +293,7 @@
       <button class="btn ghost" id="invEnd">이 휴대폰 점검 끝내기</button>
       <p class="muted" style="margin-top:12px">카메라를 켠 채 QR을 차례로 비추면 됩니다. 점검 종료는 PC에서 합니다.</p>
     </div>
-    <p class="ver">화면 버전 11-27b</p>
+    <p class="ver">화면 버전 11-30a</p>
   </div>
 
   <div class="dock hidden" id="dock">
@@ -380,7 +383,8 @@
     let ctx = null;       // getScanContext 결과
     let deviceId = '';
     let sel = { group: '', cls: '', period: '', date: '' };
-    let selOpen = false;    // 대여 화면: 학급·기간 고르기를 펼쳤는지(골라져 있으면 요약 한 줄 + [바꾸기])
+    let selOpen = false;    // 대여 화면: 학급 고르기를 펼쳤는지(골라져 있으면 학급 한 줄 + [학급 변경]. 기간은 늘 보임)
+    let selBack = null;     // [학급 변경]을 누르기 전 학급 { group, cls } — [원래대로]가 되돌린다
     let meInfo = { name: '', cls: '' }; // 이 휴대폰 사용자(이름·우리 반)
     let meSel = { group: '', cls: '', none: false }, meBack = null; // 내 정보 화면
     let rStatus = '정상';   // ⑤ 한 대 반납 상태
@@ -571,23 +575,27 @@
     }
 
     // ---------- 학급·기간 고르기(대여·담기 화면 공통) ----------
-    // 학급이 골라져 있으면(우리 반 또는 지난번 값) 요약 한 줄 + [바꾸기]만 보이고, 누르면 펼친다(2026-11-12)
+    // 학급이 골라져 있으면(우리 반 또는 지난번 값) 학급 한 줄 + [학급 변경]만 보이고, 누르면 펼친다(2026-11-12).
+    // 2026-11-30: 기간은 접지 않고 늘 보이게, '바꾸기' → '학급 변경', 펼친 뒤 [원래대로] 추가
     function selHtml() {
       const due = dueFor(sel.period);
-      const dueHtml = `<div class="due">${due.date ? `반납 예정 ${pretty(due.date)}` : '반납 예정일을 골라 주세요'}
-          ${due.note ? `<span class="badge b-warn">${esc(due.note)}</span>` : ''}</div>`;
-      if (!selOpen && sel.cls && !due.need) {
-        return `<div class="selsum"><div style="min-width:0">
-            <div class="sumcls">${esc(clsLabel(sel.cls))}${sel.cls === meInfo.cls ? ' <span class="badge b-acc">우리 반</span>' : ''}</div>
-            ${dueHtml}</div>
-          <button class="chip" data-open="1">바꾸기</button></div>`;
-      }
-      return `<h2>대여 학급</h2>${pickerHtml(sel, '')}
-        <h2 style="margin-top:4px">대여 기간</h2>
+      // 대여 기간은 늘 펼쳐 둔다(2026-11-30). 학급만 접고 펼친다.
+      const periodHtml = `<h2 style="margin-top:4px">대여 기간</h2>
         <div class="chips">${Object.keys(PERIODS).concat([CUSTOM]).map(p => `<button class="chip ${p === sel.period ? 'on' : ''}" data-period="${p}">${p}</button>`).join('')}</div>
         ${sel.period === CUSTOM ? (r => `<div class="pickdate"><input type="date" class="duepick" aria-label="반납 예정일"
           min="${r.min}" max="${r.max}" value="${validPick(sel.date) ? sel.date : ''}"></div>`)(pickRange()) : ''}
-        ${dueHtml}`;
+        <div class="due">${due.date ? `반납 예정 ${pretty(due.date)}` : '반납 예정일을 골라 주세요'}
+          ${due.note ? `<span class="badge b-warn">${esc(due.note)}</span>` : ''}</div>`;
+      if (!selOpen && sel.cls) {
+        return `<h2>대여 학급</h2>
+          <div class="selsum"><div class="sumcls">${esc(clsLabel(sel.cls))}${sel.cls === meInfo.cls ? ' <span class="badge b-acc">우리 반</span>' : ''}</div>
+          <button class="chip" data-open="1">학급 변경</button></div>
+          ${periodHtml}`;
+      }
+      // 학급 변경을 눌러 펼쳤으면 [원래대로]로 펼치기 전 학급으로 돌아간다
+      return `<div class="selhead"><h2>대여 학급</h2>${selBack ? '<button class="chip" data-back="1">원래대로</button>' : ''}</div>
+        ${pickerHtml(sel, '')}
+        ${periodHtml}`;
     }
     function renderSel() {
       document.querySelectorAll('.sel').forEach(el => { el.innerHTML = selHtml(); });
@@ -606,7 +614,11 @@
     document.addEventListener('click', e => {
       const b = e.target.closest('.sel .chip');
       if (!b) return;
-      if (b.dataset.open) selOpen = true;
+      if (b.dataset.open) { selBack = { group: sel.group, cls: sel.cls }; selOpen = true; }
+      if (b.dataset.back) {
+        if (selBack) { sel.group = selBack.group; sel.cls = selBack.cls; }
+        selBack = null; selOpen = false;
+      }
       if (b.dataset.group) { sel.group = b.dataset.group; if (!classesOf(sel.group).some(c => c.value === sel.cls)) sel.cls = ''; }
       if (b.dataset.cls) sel.cls = b.dataset.cls;
       if (b.dataset.period) sel.period = b.dataset.period;
@@ -673,7 +685,7 @@
         meInfo = { name: r.name, cls: r.cls || '' };
         $('who').textContent = meInfo.name + ' 님 ›';
         // 우리 반을 바꿨으면 지금 대여 화면도 그 반으로
-        if (validCls(meInfo.cls)) { sel.group = groupOf(meInfo.cls); sel.cls = meInfo.cls; selOpen = false; }
+        if (validCls(meInfo.cls)) { sel.group = groupOf(meInfo.cls); sel.cls = meInfo.cls; selOpen = false; selBack = null; }
         leaveMe();
       } catch (e) { fail(e); } finally { $('meSave').disabled = false; }
     };
@@ -1446,7 +1458,7 @@
             sel = { group: last.group && groups().includes(last.group) ? last.group : '', cls: '', period: period, date: date };
             if (sel.group && classesOf(sel.group).some(c => c.value === last.cls)) sel.cls = last.cls;
           }
-          selOpen = false;
+          selOpen = false; selBack = null;
         }
         // 우리 반을 아직 정하지 않았으면 한 번만 묻는다(등록 직후, 또는 이 기능 전에 등록한 휴대폰)
         if (!meInfo.cls && !load(K.askedCls, false)) { save(K.askedCls, true); return showMe(true); }
