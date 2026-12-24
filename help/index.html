@@ -229,7 +229,7 @@
       <p class="meta">교직원용. AI의 답은 틀릴 수 있으니 함께 나오는 안내를 확인해 주세요.<br>질문은 구글 AI로 보내집니다. 이름, 연락처, 비밀번호는 쓰지 마세요.</p>
       <div class="talk" role="log" aria-live="polite">${talk.map(x => `<div class="me">${esc(x.q)}</div>` +
         (x.err ? `<div class="ai bad"><p>${esc(x.err)}</p></div>` : x.a ? `<div class="ai"><p>${linked(x.a)}</p>${x.guides.map(id => data.guides.find(g => g.id === id)).filter(Boolean).map(g =>
-          `<a class="ref" href="${esc(url({ g: g.id }))}" data-g="${esc(g.id)}">${esc(g.title)}</a>`).join('')}</div>` : '<div class="ai"><p>안내를 찾는 중</p></div>')).join('')}</div>
+          `<a class="ref" href="${esc(url({ g: g.id }))}" data-g="${esc(g.id)}">${esc(g.title)}</a>`).join('')}</div>` : waitBox(x))).join('')}</div>
       <form class="chat"><textarea id="ask" rows="2" maxlength="300" aria-label="질문" placeholder="예: 태블릿에서 자꾸 음성이 나와요"></textarea><button class="btn" ${waiting ? 'disabled' : ''}>보내기</button></form>`;
     const box = $('ask');
     box.value = draft;
@@ -238,14 +238,25 @@
     box.form.onsubmit = e => { e.preventDefault(); send(); };
     if (typing) box.focus({ preventScroll: true });
   }
+  // 답을 기다리는 동안 이 화면의 검색으로 찾은 안내를 먼저 보여 준다
+  const waitBox = x => `<div class="ai"><p>${x.late ? '답이 늦어지고 있습니다. 아래 안내를 먼저 확인해 보세요.' : '답을 쓰는 중'}</p>${x.near.map(g =>
+    `<a class="ref" href="${esc(url({ g: g.id }))}" data-g="${esc(g.id)}">${esc(g.title)}</a>`).join('')}</div>`;
+  // Gemini가 붐비면 응답 없이 오래 걸릴 때가 있다. 8초가 지나면 한 번 더 묻고 먼저 온 답을 쓴다
+  async function askAi(q, before, onLate) {
+    const first = api('askAi', q, before);
+    const done = await Promise.race([first.then(() => true, () => true), new Promise(r => setTimeout(r, 8000))]);
+    if (done) return first;
+    onLate();
+    return Promise.any([first, api('askAi', q, before)]).catch(e => { throw e.errors[0]; });
+  }
   async function send() {
     const q = draft.trim();
     if (!q || waiting) return;
-    const one = { q, a: '', err: '', guides: [] };
+    const one = { q, a: '', err: '', guides: [], near: search(q.replace(/[?!.,]/g, ' ')).slice(0, 3), late: false };
     const before = talk.filter(x => x.a).slice(-3).map(x => ({ q: x.q, a: x.a }));
     talk.push(one); draft = ''; waiting = true;
     showTalk();
-    try { const r = await api('askAi', q, before); one.a = r.answer; one.guides = r.guides; }
+    try { const r = await askAi(q, before, () => { one.late = one.near.length > 0; showTalk(); }); one.a = r.answer; one.guides = r.guides; }
     catch (e) { one.err = e.name === 'AbortError' || e instanceof TypeError ? '답을 받지 못했습니다. 인터넷 연결을 확인하고 다시 물어봐 주세요.' : e.message; draft = draft || q; }
     waiting = false;
     showTalk();
