@@ -1,0 +1,372 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex">
+<title>정보 도움방</title>
+<style>
+  :root { --ink:#13241e; --sub:#55665f; --line:#dbe4df; --bg:#f4f7f5; --main:#0b5f47; --soft:#e3f0ea; --warn:#8a4b00; --warnbg:#fff4e0; }
+  * { box-sizing:border-box; }
+  [hidden] { display:none !important; }
+  body { margin:0; background:var(--bg); color:var(--ink); color-scheme:light; word-break:keep-all; overflow-wrap:anywhere;
+    font:16px/1.65 "Pretendard","Apple SD Gothic Neo","Malgun Gothic","맑은 고딕",sans-serif; }
+  button, input { font:inherit; color:inherit; }
+  button { cursor:pointer; }
+  a { color:var(--main); }
+  :focus-visible { outline:3px solid #f2a93b; outline-offset:2px; }
+  .wrap { max-width:860px; margin:0 auto; padding:0 20px; }
+  header { background:var(--main); color:#fff; padding:18px 0 22px; }
+  #home { background:none; border:0; padding:4px 0; color:#fff; font-weight:700; font-size:20px; text-align:left; }
+  #home small { font-weight:400; font-size:14px; opacity:.85; margin-right:8px; }
+  .search { position:relative; margin-top:12px; }
+  .search input { width:100%; height:54px; border:0; border-radius:10px; padding:0 52px 0 18px; background:#fff; color:var(--ink); font-size:17px; }
+  .search input::-webkit-search-cancel-button { display:none; }
+  #clear { position:absolute; right:6px; top:7px; width:40px; height:40px; border:0; background:none; color:var(--sub); font-size:22px; }
+  main { padding:28px 0 40px; min-height:50vh; }
+  h1 { font-size:26px; line-height:1.4; margin:0 0 4px; text-wrap:balance; }
+  h2 { font-size:18px; margin:0 0 12px; }
+  section + section { margin-top:36px; }
+  .cats { display:grid; grid-template-columns:repeat(auto-fill,minmax(250px,1fr)); gap:12px; }
+  .cat { display:flex; gap:14px; align-items:center; text-align:left; background:#fff; border:1px solid var(--line); border-radius:12px; padding:16px; min-height:84px; }
+  .cat:hover, .row:hover { border-color:var(--main); }
+  .ico { flex:none; width:44px; height:44px; border-radius:10px; background:var(--soft); color:var(--main); display:grid; place-items:center; }
+  .ico svg { width:24px; height:24px; fill:none; stroke:currentColor; stroke-width:1.8; stroke-linecap:round; stroke-linejoin:round; }
+  .cat b { display:block; font-size:17px; line-height:1.4; }
+  .cat span span { color:var(--sub); font-size:14px; line-height:1.4; display:block; }
+  .rows { display:grid; gap:8px; }
+  .row { display:flex; justify-content:space-between; gap:12px; align-items:center; width:100%; text-align:left; background:#fff; border:1px solid var(--line); border-radius:10px; padding:14px 16px; min-height:54px; }
+  .row small { display:block; color:var(--sub); font-size:13px; }
+  .row::after { content:""; flex:none; width:8px; height:8px; border:solid var(--sub); border-width:2px 2px 0 0; transform:rotate(45deg); }
+  .back { background:none; border:0; padding:6px 0; margin-bottom:10px; color:var(--main); font-weight:600; }
+  .meta { color:var(--sub); font-size:14px; margin:0; }
+  article { background:#fff; border:1px solid var(--line); border-radius:14px; padding:28px; }
+  article .body { margin-top:22px; }
+  .step { display:flex; gap:12px; margin:30px 0 8px; font-size:19px; font-weight:700; line-height:1.5; }
+  .step i { flex:none; font-style:normal; font-size:15px; width:28px; height:28px; border-radius:50%; background:var(--main); color:#fff; display:grid; place-items:center; }
+  .body > :first-child { margin-top:0; }
+  .body p { margin:0 0 12px; white-space:pre-line; max-width:65ch; }
+  .in { margin-left:40px; }
+  .note { background:var(--warnbg); color:var(--warn); border-radius:10px; padding:12px 16px; margin-top:12px; margin-bottom:14px; white-space:pre-line; }
+  figure { margin-top:10px; margin-bottom:18px; margin-right:0; }
+  figure:not(.in) { margin-left:0; }
+  figure button { display:block; padding:0; border:1px solid var(--line); border-radius:8px; overflow:hidden; background:var(--bg); max-width:100%; cursor:zoom-in; }
+  figure img { display:block; max-width:100%; max-height:560px; min-height:40px; }
+  figcaption { color:var(--sub); font-size:14px; margin-top:6px; }
+  .link { display:inline-flex; gap:8px; align-items:center; margin-top:4px; margin-bottom:14px; background:var(--main); color:#fff; text-decoration:none; font-weight:600; border-radius:9px; padding:11px 18px; }
+  .link::after { content:"↗"; }
+  .ref { display:flex; justify-content:space-between; gap:12px; align-items:center; margin-top:4px; margin-bottom:14px; max-width:520px; background:var(--soft); border:1px solid transparent; border-radius:10px; padding:12px 16px; font-weight:600; text-decoration:none; }
+  .ref:hover { border-color:var(--main); }
+  .ref::after { content:""; flex:none; width:8px; height:8px; border:solid; border-width:2px 2px 0 0; transform:rotate(45deg); }
+  .tbl { margin-top:10px; margin-bottom:18px; }
+  .tbl > b { display:block; margin-bottom:6px; }
+  .tbl > div { overflow-x:auto; border:1px solid var(--line); border-radius:8px; }
+  table { border-collapse:collapse; width:100%; font-size:15px; line-height:1.5; overflow-wrap:break-word; }
+  th, td { border:1px solid var(--line); padding:8px 11px; text-align:left; vertical-align:middle; }
+  .nb { white-space:nowrap; }
+  tr > :first-child { border-left:0; } tr > :last-child { border-right:0; }
+  thead th { background:var(--soft); border-top:0; } tbody tr:last-child > * { border-bottom:0; }
+  .foot { display:flex; flex-wrap:wrap; gap:10px; justify-content:space-between; align-items:center; border-top:1px solid var(--line); margin-top:26px; padding-top:18px; }
+  .btn { background:#fff; border:1px solid var(--main); color:var(--main); border-radius:9px; padding:9px 16px; font-weight:600; }
+  .contact { margin-top:28px; background:var(--soft); border-radius:12px; padding:16px 20px; }
+  .contact b { display:block; }
+  .contact span { white-space:pre-line; }
+  .ask { background:var(--soft); border-color:transparent; font-weight:600; }
+  .ask small { font-weight:400; }
+  .talk { display:grid; gap:12px; margin:20px 0; }
+  .me { justify-self:end; max-width:85%; background:var(--main); color:#fff; border-radius:14px 14px 4px 14px; padding:10px 16px; white-space:pre-line; }
+  .ai { max-width:92%; background:#fff; border:1px solid var(--line); border-radius:14px 14px 14px 4px; padding:14px 18px; }
+  .ai p { margin:0; white-space:pre-line; }
+  .ai .ref { margin:10px 0 0; }
+  .ai.bad { color:#9b1c13; background:#fdeceb; border-color:transparent; }
+  .chat { display:flex; gap:8px; align-items:flex-end; }
+  .chat textarea { flex:1; min-width:0; font:inherit; color:inherit; border:1px solid #9fb2a9; border-radius:10px; padding:11px 14px; resize:none; background:#fff; }
+  .chat button { min-height:50px; background:var(--main); color:#fff; }
+  .chat button:disabled { opacity:.5; cursor:default; }
+  .empty { background:#fff; border:1px dashed #b7c6bf; border-radius:12px; padding:28px 20px; text-align:center; color:var(--sub); }
+  #err { background:#fdeceb; color:#9b1c13; padding:12px 16px; border-radius:10px; margin-bottom:18px; }
+  dialog { border:0; padding:0; margin:0; width:100vw; height:100dvh; max-width:none; max-height:none; background:rgba(8,18,14,.93); overflow:auto; }
+  dialog img { display:block; margin:0 auto; min-height:0; max-width:100%; cursor:zoom-out; }
+  dialog .x { position:fixed; right:14px; top:14px; background:#fff; border:0; border-radius:9px; padding:9px 16px; font-weight:700; }
+  @media (max-width:560px) { article { padding:20px 16px; } .in { margin-left:0; } h1 { font-size:22px; } .cats { gap:8px; } .cat { min-height:72px; padding:12px 14px; } }
+  @media print { header, .back, .foot, #err { display:none; } body { background:#fff; } article { border:0; padding:0; } figure { break-inside:avoid; } }
+</style>
+</head>
+<body>
+<header><div class="wrap">
+  <button id="home" type="button"><small id="school"></small><span id="name">정보 도움방</span></button>
+  <div class="search">
+    <input id="q" type="search" autocomplete="off" placeholder="예: 프린터 오프라인, 소리 안 남" aria-label="안내 검색">
+    <button id="clear" type="button" aria-label="검색어 지우기" hidden>×</button>
+  </div>
+</div></header>
+<div class="wrap">
+  <main><div id="err" role="alert" hidden></div><div id="view" tabindex="-1" style="outline:none"><p class="empty">불러오는 중</p></div><div id="contact" class="contact" hidden><b>해결되지 않으면</b><span id="contactText"></span></div></main>
+</div>
+<dialog id="zoom" aria-label="그림 크게 보기"><button class="x" type="button">닫기</button><img alt=""></dialog>
+<script>
+(() => {
+  const $ = id => document.getElementById(id);
+  const ICONS = {
+    wifi: '<path d="M2 9a15 15 0 0 1 20 0M5.5 12.5a10 10 0 0 1 13 0M9 16a5 5 0 0 1 6 0"/><circle cx="12" cy="19.5" r=".6"/>',
+    printer: '<path d="M7 8V3h10v5M7 17H4V8h16v9h-3"/><path d="M7 14h10v7H7z"/>',
+    laptop: '<rect x="4" y="4" width="16" height="11" rx="1.5"/><path d="M2 19h20"/>',
+    board: '<rect x="2.5" y="4" width="19" height="12" rx="1.5"/><path d="M12 16v4M8 20h8"/>',
+    globe: '<circle cx="12" cy="12" r="9"/><path d="M3 12h18M12 3c5 5 5 13 0 18M12 3c-5 5-5 13 0 18"/>',
+    key: '<circle cx="8" cy="15" r="4.5"/><path d="M11.5 11.5 20 3M16 7l3 3"/>',
+    tablet: '<rect x="5" y="2.5" width="14" height="19" rx="2"/><path d="M11 18.5h2"/>',
+    app: '<rect x="3.5" y="3.5" width="7" height="7" rx="1.5"/><rect x="13.5" y="3.5" width="7" height="7" rx="1.5"/><rect x="3.5" y="13.5" width="7" height="7" rx="1.5"/><rect x="13.5" y="13.5" width="7" height="7" rx="1.5"/>',
+    phone: '<path d="M5 3h4l2 5-2.5 1.5a11 11 0 0 0 6 6L16 13l5 2v4a2 2 0 0 1-2 2A16 16 0 0 1 3 5a2 2 0 0 1 2-2z"/>',
+    help: '<circle cx="12" cy="12" r="9"/><path d="M9.5 9.5a2.5 2.5 0 1 1 3.6 2.2c-.8.5-1.1 1-1.1 1.8"/><circle cx="12" cy="16.7" r=".5"/>',
+  };
+  const esc = s => String(s == null ? '' : s).replace(/[&<>"']/g, c => '&#' + c.charCodeAt(0) + ';');
+  const store = {
+    get(k) { try { return localStorage.getItem('help.' + k); } catch (e) { return null; } },
+    set(k, v) { try { localStorage.setItem('help.' + k, v); } catch (e) {} },
+  };
+
+  // 학교 구분값(s)은 처음 받은 링크에 들어 있고, 다음부터는 기억한다
+  const first = new URLSearchParams(location.search);
+  const site = /^[\w-]+$/.test(first.get('s') || '') ? first.get('s') : store.get('s');
+  if (site) store.set('s', site);
+  const API = /^(localhost|127\.0\.0\.1)$/.test(location.hostname) ? '/api' : 'https://script.google.com/macros/s/' + site + '/exec';
+
+  let data = null, raw = '';
+
+  async function api(fn, ...args) {
+    const stop = new AbortController();
+    const timer = setTimeout(() => stop.abort(), fn === 'askAi' ? 90000 : 30000);
+    try {
+      const r = await fetch(API, { method: 'POST', credentials: 'omit', body: JSON.stringify({ fn, args }), signal: stop.signal });
+      const j = await r.json();
+      if (!j.ok) throw new Error(j.error);
+      return j.data;
+    } finally { clearTimeout(timer); }
+  }
+
+  /* ---------- 주소: ?s=학교&c=카테고리 또는 &g=안내 ---------- */
+  const route = () => { const p = new URLSearchParams(location.search); return { c: p.get('c'), g: p.get('g'), q: p.get('q') || '', a: p.get('a') }; };
+  function url(to) {
+    const p = new URLSearchParams();
+    if (site) p.set('s', site);
+    Object.keys(to).forEach(k => { if (to[k]) p.set(k, to[k]); });
+    return location.pathname + '?' + p;
+  }
+  function go(to) {
+    history.pushState({ inside: true, fromGuide: !!route().g, fromChat: !!route().a }, '', url(to));
+    draw();
+    scrollTo(0, 0);
+    $('view').focus({ preventScroll: true });
+  }
+
+  /* ---------- 검색: 띄어쓰기를 무시하고, 낱말이 모두 들어 있는 안내를 제목 → 검색어 → 본문 순으로 ---------- */
+  const flat = s => String(s || '').toLowerCase().replace(/\s+/g, '');
+  function search(q) {
+    const words = q.toLowerCase().split(/\s+/).filter(Boolean);
+    const whole = flat(q);
+    const found = data.guides.map(g => {
+      const cat = data.cats.find(c => c.id === g.cat);
+      const title = flat(g.title), tags = flat(g.words) + ' ' + flat(cat && cat.name);
+      const body = flat(g.blocks.map(b => (b.v || '') + (b.cap || '') + (b.rows || []).join(' ')).join(' '));
+      const rate = w => title.includes(w) ? 5 : tags.includes(w) ? 3 : body.includes(w) ? 1 : 0;
+      const bonus = rate(whole) * 2;
+      // '소리가'처럼 조사가 붙은 낱말은 끝 글자를 떼고도 찾는다
+      const each = words.map(w => rate(w) || (w.length > 2 ? rate(w.slice(0, -1)) : 0));
+      return { g, all: bonus > 0 || each.every(Boolean), strong: words.some((w, i) => w.length > 1 && each[i] > 1),
+        score: bonus + each.reduce((a, b) => a + b, 0) };
+    });
+    const all = found.filter(x => x.all);
+    return (all.length ? all : found.filter(x => x.strong)).sort((a, b) => b.score - a.score).map(x => x.g);
+  }
+
+  /* ---------- 그리기 ---------- */
+  const catOf = g => data.cats.find(c => c.id === g.cat);
+  const rows = (list, withCat) => '<div class="rows">' + list.map(g =>
+    `<button type="button" class="row" data-g="${esc(g.id)}"><span>${esc(g.title)}${withCat && catOf(g) ? `<small>${esc(catOf(g).name)}</small>` : ''}</span></button>`).join('') + '</div>';
+
+  function draw() {
+    if (!data) return;
+    const r = route();
+    const name = data.name || '정보 도움방';
+    $('school').textContent = data.school; $('school').hidden = !data.school;
+    $('name').textContent = name;
+    $('contact').hidden = !data.contact; $('contactText').textContent = data.contact;
+    if (document.activeElement !== $('q')) $('q').value = r.q;
+    $('clear').hidden = !$('q').value;
+    const g = r.g && data.guides.find(x => x.id === r.g);
+    const c = r.c && data.cats.find(x => x.id === r.c);
+    document.title = (r.a && data.ai && !r.g ? 'AI에게 물어보기 · ' : g ? g.title + ' · ' : c ? c.name + ' · ' : '') + [data.school, name].filter(Boolean).join(' ');
+    if (r.g) return drawGuide(g);
+    if (r.a && data.ai) return drawChat();
+    if (r.q) {
+      const list = search(r.q);
+      $('view').innerHTML = `<h2>‘${esc(r.q)}’ 검색 결과 ${list.length}건</h2>` +
+        (list.length ? rows(list, true) : '<p class="empty">맞는 안내가 없습니다. 더 짧은 낱말로 찾거나 카테고리에서 골라 보세요.<br><br><button type="button" class="btn" data-home>카테고리 보기</button></p>') +
+        (data.ai ? `<div style="margin-top:12px">${askRow}</div>` : '');
+      return;
+    }
+    if (c) {
+      const list = data.guides.filter(x => x.cat === c.id);
+      $('view').innerHTML = `<button type="button" class="back" data-home>← 전체 카테고리</button><h1>${esc(c.name)}</h1><p class="meta" style="margin-bottom:18px">${esc(c.desc)}</p>` +
+        (list.length ? rows(list) : '<p class="empty">아직 등록된 안내가 없습니다.</p>');
+      return;
+    }
+    const cats = data.cats.map(x => ({ x, n: data.guides.filter(y => y.cat === x.id).length })).filter(o => o.n);
+    const top = data.guides.filter(x => x.top).slice(0, 8);
+    $('view').innerHTML = (data.ai && cats.length ? '<section>' + askRow + '</section>' : '') + (cats.length ? '<section><h2>카테고리</h2><div class="cats">' + cats.map(({ x, n }) =>
+      `<button type="button" class="cat" data-c="${esc(x.id)}"><span class="ico"><svg viewBox="0 0 24 24" aria-hidden="true">${ICONS[x.icon] || ICONS.help}</svg></span><span><b>${esc(x.name)}</b><span>${x.desc ? esc(x.desc) + ' · ' : ''}${n}건</span></span></button>`).join('') + '</div></section>'
+      : '<p class="empty">아직 등록된 안내가 없습니다.</p>') +
+      (top.length ? '<section><h2>자주 찾는 안내</h2>' + rows(top, true) + '</section>' : '');
+  }
+
+  /* ---------- AI 채팅: 문답은 이 창에만 두고, 새로고침하면 사라진다 ---------- */
+  const askRow = '<button type="button" class="row ask" data-ask><span>AI에게 물어보기<small>등록된 안내를 찾아 답합니다</small></span></button>';
+  const talk = [];
+  let draft = '', waiting = false;
+  function drawChat() {
+    const typing = document.activeElement && document.activeElement.id === 'ask';
+    $('view').innerHTML = `<button type="button" class="back" data-home>← 처음 화면</button><h1>AI에게 물어보기</h1>
+      <p class="meta">교직원용. AI의 답은 틀릴 수 있으니 함께 나오는 안내를 확인해 주세요.<br>질문은 구글 AI로 보내집니다. 이름, 연락처, 비밀번호는 쓰지 마세요.</p>
+      <div class="talk" role="log" aria-live="polite">${talk.map(x => `<div class="me">${esc(x.q)}</div>` +
+        (x.err ? `<div class="ai bad"><p>${esc(x.err)}</p></div>` : x.a ? `<div class="ai"><p>${linked(x.a)}</p>${x.guides.map(id => data.guides.find(g => g.id === id)).filter(Boolean).map(g =>
+          `<a class="ref" href="${esc(url({ g: g.id }))}" data-g="${esc(g.id)}">${esc(g.title)}</a>`).join('')}</div>` : '<div class="ai"><p>안내를 찾는 중</p></div>')).join('')}</div>
+      <form class="chat"><textarea id="ask" rows="2" maxlength="300" aria-label="질문" placeholder="예: 태블릿에서 자꾸 음성이 나와요"></textarea><button class="btn" ${waiting ? 'disabled' : ''}>보내기</button></form>`;
+    const box = $('ask');
+    box.value = draft;
+    box.oninput = () => { draft = box.value; };
+    box.onkeydown = e => { if (e.key === 'Enter' && !e.shiftKey && !e.isComposing) { e.preventDefault(); send(); } };
+    box.form.onsubmit = e => { e.preventDefault(); send(); };
+    if (typing) box.focus({ preventScroll: true });
+  }
+  async function send() {
+    const q = draft.trim();
+    if (!q || waiting) return;
+    const one = { q, a: '', err: '', guides: [] };
+    const before = talk.filter(x => x.a).slice(-3).map(x => ({ q: x.q, a: x.a }));
+    talk.push(one); draft = ''; waiting = true;
+    showTalk();
+    try { const r = await api('askAi', q, before); one.a = r.answer; one.guides = r.guides; }
+    catch (e) { one.err = e.name === 'AbortError' || e instanceof TypeError ? '답을 받지 못했습니다. 인터넷 연결을 확인하고 다시 물어봐 주세요.' : e.message; draft = draft || q; }
+    waiting = false;
+    showTalk();
+  }
+  function showTalk() {
+    const r = route();
+    if (!r.a || r.g) return; // 기다리는 동안 다른 화면으로 갔으면 그대로 둔다
+    drawChat();
+    const mine = $('view').querySelectorAll('.me');
+    if (mine.length) mine[mine.length - 1].scrollIntoView({ block: 'start' });
+  }
+
+  // 글 속 주소는 누를 수 있게. 뒤에 붙은 마침표·괄호는 주소에서 뺀다
+  const linked = s => String(s).split(/(https?:\/\/[^\s<>"']*[^\s<>"'.,)\]])/g)
+    .map((x, i) => i % 2 ? `<a href="${esc(x)}" target="_blank" rel="noopener">${esc(x)}</a>` : esc(x)).join('');
+
+  // 표 안의 전화번호·모델명은 붙임표에서 줄이 갈라지지 않게
+  const cell = s => /https?:/.test(s) ? linked(s) : esc(s).replace(/[A-Za-z0-9]+(?:-[A-Za-z0-9]+)+/g, '<span class="nb">$&</span>');
+  // 첫 칸이 빈 줄은 위 칸과 합쳐서 보여 준다
+  function table(b, pad) {
+    const [head, ...list] = b.rows;
+    const body = list.map((r, i) => {
+      let span = 1;
+      while (list[i + span] && !list[i + span][0]) span++;
+      const top = r[0] || !i ? `<th scope="row"${span > 1 ? ` rowspan="${span}"` : ''}>${cell(r[0])}</th>` : '';
+      return `<tr>${top}${r.slice(1).map(c => `<td>${cell(c)}</td>`).join('')}</tr>`;
+    }).join('');
+    return `<div class="tbl${pad}">${b.cap ? `<b>${esc(b.cap)}</b>` : ''}<div tabindex="0" role="region" aria-label="${esc(b.cap || '표')}"><table style="min-width:${head.length > 2 ? head.length * 125 : 0}px"><thead><tr>${head.map(c => `<th scope="col">${esc(c)}</th>`).join('')}</tr></thead><tbody>${body}</tbody></table></div></div>`;
+  }
+
+  function drawGuide(g) {
+    if (!g) {
+      $('view').innerHTML = '<p class="empty">없어졌거나 비공개로 바뀐 안내입니다.<br><br><button type="button" class="btn" data-home>처음 화면으로</button></p>';
+      return;
+    }
+    const c = catOf(g);
+    let n = 0;
+    const body = g.blocks.map(b => {
+      const pad = n ? ' in' : '';
+      if (b.t === 'step') return `<div class="step"><i>${++n}</i><span>${esc(b.v)}</span></div>`;
+      if (b.t === 'text') return `<p class="${pad}">${linked(b.v)}</p>`;
+      if (b.t === 'note') return `<div class="note${pad}">${linked(b.v)}</div>`;
+      if (b.t === 'link' && /^https?:\/\//i.test(b.url)) return `<div class="${pad}"><a class="link" href="${esc(b.url)}" target="_blank" rel="noopener">${esc(b.v || b.url)}</a></div>`;
+      if (b.t === 'table' && b.rows && b.rows.length) return table(b, pad);
+      if (b.t === 'ref') {
+        const to = data.guides.find(x => x.id === b.id);
+        return to ? `<div class="${pad}"><a class="ref" href="${esc(url({ g: to.id }))}" data-g="${esc(to.id)}">${esc(b.v || to.title)}</a></div>` : '';
+      }
+      if (b.t === 'image') return `<figure class="${pad}"><button type="button" data-zoom aria-label="그림 크게 보기"><img data-img="${esc(b.id)}" src="${esc(data.imgBase + b.id)}=w1600" alt="${esc(b.cap || g.title + ' 화면')}"></button>${b.cap ? `<figcaption>${esc(b.cap)}</figcaption>` : ''}</figure>`;
+      return '';
+    }).join('');
+    $('view').innerHTML = `<button type="button" class="back" data-back="${esc(g.cat)}">← ${history.state && history.state.inside ? (history.state.fromGuide ? '보던 안내로' : history.state.fromChat ? '질문으로' : '목록으로') : esc(c ? c.name : '처음 화면')}</button>
+      <article><h1>${esc(g.title)}</h1><p class="meta">${c ? esc(c.name) + ' · ' : ''}${esc(String(g.updated).slice(0, 10).replace(/-/g, '. '))} 수정</p>
+      <div class="body">${body}</div><div class="foot"><button type="button" class="btn" data-copy>이 안내 링크 복사</button></div></article>`;
+    $('view').querySelectorAll('img[data-img]').forEach(img => {
+      img.onerror = async () => { // 드라이브 주소가 막히면 서버에서 직접 받는다
+        img.onerror = () => { img.alt = '그림을 불러오지 못했습니다'; };
+        try { img.src = await api('getImage', img.dataset.img); } catch (e) { img.onerror(); }
+      };
+    });
+  }
+
+  async function copy(text) {
+    try { await navigator.clipboard.writeText(text); return true; } catch (e) {}
+    const t = document.createElement('textarea');
+    t.value = text; t.style.position = 'fixed'; document.body.append(t); t.select();
+    const ok = document.execCommand('copy'); t.remove();
+    return ok;
+  }
+
+  $('view').addEventListener('click', async e => {
+    const b = e.target.closest('button, a[data-g]');
+    if (!b) return;
+    if (b.tagName === 'A') { if (e.ctrlKey || e.metaKey || e.shiftKey) return; e.preventDefault(); } // 새 탭으로 열기는 그대로
+    if (b.dataset.g) go({ g: b.dataset.g });
+    else if (b.dataset.c) go({ c: b.dataset.c });
+    else if ('ask' in b.dataset) { if (route().q) draft = route().q; $('q').value = ''; go({ a: '1' }); $('ask').focus({ preventScroll: true }); }
+    else if ('home' in b.dataset) { $('q').value = ''; go({}); }
+    else if ('back' in b.dataset) { if (history.state && history.state.inside) history.back(); else go({ c: b.dataset.back }); }
+    else if ('zoom' in b.dataset) {
+      const from = b.querySelector('img'), to = $('zoom').querySelector('img');
+      to.src = from.src;
+      // 휴대폰에서 가로로 긴 그림은 화면보다 크게 띄워 옆으로 밀어 본다
+      const wide = innerWidth < 700 && from.naturalWidth > from.naturalHeight;
+      to.style.maxWidth = wide ? 'none' : ''; to.style.width = wide ? Math.min(from.naturalWidth, innerWidth * 2.2) + 'px' : '';
+      $('zoom').showModal();
+    }
+    else if ('copy' in b.dataset) {
+      const link = location.origin + url({ g: route().g });
+      if (await copy(link)) { b.textContent = '복사했습니다'; setTimeout(() => { b.textContent = '이 안내 링크 복사'; }, 2000); }
+      else prompt('아래 주소를 복사해 주세요.', link);
+    }
+  });
+  $('zoom').addEventListener('click', () => $('zoom').close());
+  $('home').onclick = () => { $('q').value = ''; go({}); };
+  $('clear').onclick = () => { $('q').value = ''; go({}); $('q').focus(); };
+  $('q').addEventListener('input', () => {
+    const q = $('q').value.trim();
+    // 검색을 시작할 때만 방문 기록을 하나 만들고, 글자를 더 쓰는 동안은 고쳐 쓴다
+    if (route().q) history.replaceState(history.state, '', url({ q })); else history.pushState({ inside: true }, '', url({ q }));
+    draw();
+  });
+  addEventListener('popstate', () => { $('q').blur(); if ($('zoom').open) $('zoom').close(); draw(); });
+
+  /* ---------- 시작: 지난번 내용을 바로 보여 주고, 새 내용을 받아 바뀌었으면 다시 그린다 ---------- */
+  function fail(msg) { $('err').textContent = msg; $('err').hidden = false; }
+  (async () => {
+    if (!site && API !== '/api') { $('view').innerHTML = '<p class="empty">주소가 완전하지 않습니다. 안내받은 링크로 다시 열어 주세요.</p>'; return; }
+    const key = 'data.' + site;
+    raw = store.get(key) || '';
+    try { data = raw ? JSON.parse(raw) : null; draw(); } catch (e) { data = null; }
+    try {
+      const fresh = await api('getContent');
+      const text = JSON.stringify(fresh);
+      if (text !== raw) { data = fresh; store.set(key, text); draw(); }
+    } catch (e) {
+      if (data) fail('새 내용을 받지 못해 지난번에 본 내용을 보여 드립니다.');
+      else { $('view').innerHTML = '<p class="empty">안내를 불러오지 못했습니다. 인터넷 연결을 확인하고 새로고침해 주세요.</p>'; }
+    }
+  })();
+})();
+</script>
+</body>
+</html>
