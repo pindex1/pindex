@@ -213,7 +213,7 @@
     }
     const cats = data.cats.map(x => ({ x, n: data.guides.filter(y => y.cat === x.id).length })).filter(o => o.n);
     const top = data.guides.filter(x => x.top).slice(0, 8);
-    $('view').innerHTML = (data.ai && cats.length ? '<section>' + askRow + '</section>' : '') + (cats.length ? '<section><h2>카테고리</h2><div class="cats">' + cats.map(({ x, n }) =>
+    $('view').innerHTML = '<p class="meta" style="margin-bottom:14px">질문과 해결방안은 계속 업데이트됩니다.</p>' + (data.ai && cats.length ? '<section>' + askRow + '</section>' : '') + (cats.length ? '<section><h2>카테고리</h2><div class="cats">' + cats.map(({ x, n }) =>
       `<button type="button" class="cat" data-c="${esc(x.id)}"><span class="ico"><svg viewBox="0 0 24 24" aria-hidden="true">${ICONS[x.icon] || ICONS.help}</svg></span><span><b>${esc(x.name)}</b><span>${x.desc ? esc(x.desc) + ' · ' : ''}${n}건</span></span></button>`).join('') + '</div></section>'
       : '<p class="empty">아직 등록된 안내가 없습니다.</p>') +
       (top.length ? '<section><h2>자주 찾는 안내</h2>' + rows(top, true) + '</section>' : '');
