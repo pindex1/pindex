@@ -80,25 +80,33 @@
   .contact { margin-top:28px; background:var(--soft); border-radius:12px; padding:16px 20px; }
   .contact b { display:block; }
   .contact span { white-space:pre-line; }
-  .ask { background:var(--soft); border-color:transparent; font-weight:600; }
-  .ask small { font-weight:400; }
-  .talk { display:grid; gap:12px; margin:20px 0; }
-  .me { justify-self:end; max-width:85%; background:var(--main); color:#fff; border-radius:14px 14px 4px 14px; padding:10px 16px; white-space:pre-line; }
-  .ai { max-width:92%; background:#fff; border:1px solid var(--line); border-radius:14px 14px 14px 4px; padding:14px 18px; }
+  .talk { flex:1; overflow-y:auto; overscroll-behavior:contain; position:relative; display:flex; flex-direction:column; gap:12px; padding:16px; }
+  .me { align-self:flex-end; max-width:85%; background:var(--main); color:#fff; border-radius:14px 14px 4px 14px; padding:10px 16px; white-space:pre-line; }
+  .ai { align-self:flex-start; max-width:94%; background:#fff; border:1px solid var(--line); border-radius:14px 14px 14px 4px; padding:14px 18px; }
   .ai p { margin:0; white-space:pre-line; }
   .ai .ref { margin:10px 0 0; }
   .ai.bad { color:#9b1c13; background:#fdeceb; border-color:transparent; }
-  .chat { display:flex; gap:8px; align-items:flex-end; }
+  .chat { display:flex; gap:8px; align-items:flex-end; padding:12px; border-top:1px solid var(--line); background:#fff; }
   .chat textarea { flex:1; min-width:0; font:inherit; color:inherit; border:1px solid #9fb2a9; border-radius:10px; padding:11px 14px; resize:none; background:#fff; }
   .chat button { min-height:50px; background:var(--main); color:#fff; }
   .chat button:disabled { opacity:.5; cursor:default; }
+  .hasai main { padding-bottom:110px; }
+  #fab { position:fixed; right:22px; bottom:22px; z-index:5; display:flex; gap:8px; align-items:center; min-height:54px; padding:0 22px 0 18px; border:2px solid #fff; border-radius:30px; background:var(--main); color:#fff; font-weight:700; box-shadow:0 4px 16px rgba(8,18,14,.32); }
+  #fab:hover { background:#094c39; }
+  #fab svg { width:24px; height:24px; fill:none; stroke:currentColor; stroke-width:1.8; stroke-linecap:round; stroke-linejoin:round; }
+  #panel { position:fixed; right:22px; bottom:22px; z-index:6; width:380px; height:min(620px,calc(100vh - 44px)); display:flex; flex-direction:column; background:var(--bg); border:1px solid #b7c6bf; border-radius:16px; overflow:hidden; box-shadow:0 10px 36px rgba(8,18,14,.3); outline:none; }
+  .ptop { display:flex; justify-content:space-between; align-items:center; background:var(--main); color:#fff; padding:8px 8px 8px 18px; }
+  .ptop h2 { margin:0; }
+  .ptop button { border:0; background:none; min-height:44px; padding:0 14px; font-weight:600; }
   .empty { background:#fff; border:1px dashed #b7c6bf; border-radius:12px; padding:28px 20px; text-align:center; color:var(--sub); }
   #err { background:#fdeceb; color:#9b1c13; padding:12px 16px; border-radius:10px; margin-bottom:18px; }
   dialog { border:0; padding:0; margin:0; width:100vw; height:100dvh; max-width:none; max-height:none; background:rgba(8,18,14,.93); overflow:auto; }
   dialog img { display:block; margin:0 auto; min-height:0; max-width:100%; cursor:zoom-out; }
   dialog .x { position:fixed; right:14px; top:14px; background:#fff; border:0; border-radius:9px; padding:9px 16px; font-weight:700; }
   @media (max-width:560px) { article { padding:20px 16px; } .body .in { margin-left:0; } h1 { font-size:22px; } .cats { gap:8px; } .cat { min-height:72px; padding:12px 14px; } }
-  @media print { header, .back, .foot, #err { display:none; } body { background:#fff; } article { border:0; padding:0; } figure { break-inside:avoid; } }
+  @media (min-width:1100px) { .chatting .wrap { margin-right:max(424px,calc(50% - 430px)); } }
+  @media (max-width:700px) { #fab { right:16px; bottom:16px; } .chatting { overflow:hidden; } #panel { left:0; top:0; right:0; bottom:auto; width:auto; height:100dvh; border:0; border-radius:0; } }
+  @media print { header, .back, .foot, #err, #fab, #panel { display:none; } body { background:#fff; } article { border:0; padding:0; } figure { break-inside:avoid; } }
 </style>
 </head>
 <body>
@@ -112,6 +120,12 @@
 <div class="wrap">
   <main><div id="err" role="alert" hidden></div><div id="view" tabindex="-1" style="outline:none"><p class="empty">불러오는 중</p></div><div id="contact" class="contact" hidden><b>해결되지 않으면</b><span id="contactText"></span></div></main>
 </div>
+<button id="fab" type="button" hidden><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 4h16a1.5 1.5 0 0 1 1.5 1.5v10A1.5 1.5 0 0 1 20 17h-8l-5 4v-4H4a1.5 1.5 0 0 1-1.5-1.5v-10A1.5 1.5 0 0 1 4 4z"/><path d="M7.5 9h9M7.5 12.5h5"/></svg>AI에게 묻기</button>
+<section id="panel" role="dialog" aria-labelledby="ptitle" tabindex="-1" hidden>
+  <div class="ptop"><h2 id="ptitle">AI에게 묻기</h2><button id="pclose" type="button">닫기</button></div>
+  <div class="talk"><p class="meta">교직원용. 등록된 안내를 찾아 답합니다. AI의 답은 틀릴 수 있으니 함께 나오는 안내를 확인해 주세요.<br>질문은 구글 AI로 보내집니다. 이름, 연락처, 비밀번호는 쓰지 마세요.</p><div id="log" role="log" aria-live="polite" style="display:contents"></div></div>
+  <form class="chat" id="chat"><textarea id="ask" rows="2" maxlength="300" aria-label="질문" placeholder="예: 태블릿에서 자꾸 음성이 나와요"></textarea><button class="btn" id="sendBtn">보내기</button></form>
+</section>
 <dialog id="zoom" aria-label="그림 크게 보기"><button class="x" type="button">닫기</button><img alt=""></dialog>
 <script>
 (() => {
@@ -140,7 +154,7 @@
   if (site) store.set('s', site);
   const API = /^(localhost|127\.0\.0\.1)$/.test(location.hostname) ? '/api' : 'https://script.google.com/macros/s/' + site + '/exec';
 
-  let data = null, raw = '';
+  let data = null, raw = '', drawn = null;
 
   async function api(fn, ...args) {
     const stop = new AbortController();
@@ -154,7 +168,7 @@
   }
 
   /* ---------- 주소: ?s=학교&c=카테고리 또는 &g=안내 ---------- */
-  const route = () => { const p = new URLSearchParams(location.search); return { c: p.get('c'), g: p.get('g'), q: p.get('q') || '', a: p.get('a') }; };
+  const route = () => { const p = new URLSearchParams(location.search); return { c: p.get('c'), g: p.get('g'), q: p.get('q') || '' }; };
   function url(to) {
     const p = new URLSearchParams();
     if (site) p.set('s', site);
@@ -162,7 +176,7 @@
     return location.pathname + '?' + p;
   }
   function go(to) {
-    history.pushState({ inside: true, fromGuide: !!route().g, fromChat: !!route().a }, '', url(to));
+    history.pushState({ inside: true, fromGuide: !!route().g, fromChat: !!(history.state && history.state.chat) }, '', url(to));
     draw();
     scrollTo(0, 0);
     $('view').focus({ preventScroll: true });
@@ -196,6 +210,9 @@
 
   function draw() {
     if (!data) return;
+    drawn = location.search;
+    $('fab').hidden = !data.ai || !$('panel').hidden;
+    document.documentElement.classList.toggle('hasai', !!data.ai);
     const r = route();
     const name = data.name || '정보 도움방';
     $('school').textContent = data.school; $('school').hidden = !data.school;
@@ -205,14 +222,12 @@
     $('clear').hidden = !$('q').value;
     const g = r.g && data.guides.find(x => x.id === r.g);
     const c = r.c && data.cats.find(x => x.id === r.c);
-    document.title = (r.a && data.ai && !r.g ? 'AI에게 물어보기 · ' : g ? g.title + ' · ' : c ? c.name + ' · ' : '') + [data.school, name].filter(Boolean).join(' ');
+    document.title = (g ? g.title + ' · ' : c ? c.name + ' · ' : '') + [data.school, name].filter(Boolean).join(' ');
     if (r.g) return drawGuide(g);
-    if (r.a && data.ai) return drawChat();
     if (r.q) {
       const list = search(r.q);
       $('view').innerHTML = `<h2>‘${esc(r.q)}’ 검색 결과 ${list.length}건</h2>` +
-        (list.length ? rows(list, true) : '<p class="empty">맞는 안내가 없습니다. 더 짧은 낱말로 찾거나 카테고리에서 골라 보세요.<br><br><button type="button" class="btn" data-home>카테고리 보기</button></p>') +
-        (data.ai ? `<div style="margin-top:12px">${askRow}</div>` : '');
+        (list.length ? rows(list, true) : '<p class="empty">맞는 안내가 없습니다. 더 짧은 낱말로 찾거나 카테고리에서 골라 보세요.' + (data.ai ? '<br>오른쪽 아래 ‘AI에게 묻기’로 물어볼 수도 있습니다.' : '') + '<br><br><button type="button" class="btn" data-home>카테고리 보기</button></p>');
       return;
     }
     if (c) {
@@ -223,30 +238,47 @@
     }
     const cats = data.cats.map(x => ({ x, n: data.guides.filter(y => y.cat === x.id).length })).filter(o => o.n);
     const top = data.guides.filter(x => x.top).slice(0, 8);
-    $('view').innerHTML = '<p class="meta" style="margin-bottom:14px">질문과 해결방안은 계속 업데이트됩니다.</p>' + (data.ai && cats.length ? '<section>' + askRow + '</section>' : '') + (cats.length ? '<section><h2>카테고리</h2><div class="cats">' + cats.map(({ x, n }) =>
+    $('view').innerHTML = '<p class="meta" style="margin-bottom:14px">질문과 해결방안은 계속 업데이트됩니다.</p>' + (cats.length ? '<section><h2>카테고리</h2><div class="cats">' + cats.map(({ x, n }) =>
       `<button type="button" class="cat${x.id === MAIN_CAT ? ' main' : ''}" data-c="${esc(x.id)}"><span class="ico"><svg viewBox="0 0 24 24" aria-hidden="true">${ICONS[x.icon] || ICONS.help}</svg></span><span><b>${esc(x.name)}</b><span>${x.desc ? esc(x.desc) + ' · ' : ''}${n}건</span></span></button>`).join('') + '</div></section>'
       : '<p class="empty">아직 등록된 안내가 없습니다.</p>') +
       (top.length ? '<section><h2>자주 찾는 안내</h2>' + rows(top, true) + '</section>' : '');
   }
 
-  /* ---------- AI 채팅: 문답은 이 창에만 두고, 새로고침하면 사라진다 ---------- */
-  const askRow = '<button type="button" class="row ask" data-ask><span>AI에게 물어보기<small>등록된 안내를 찾아 답합니다</small></span></button>';
+  /* ---------- AI 채팅: 오른쪽 아래 버튼으로 여는 대화창. 문답은 이 창에만 두고, 새로고침하면 사라진다 ---------- */
   const talk = [];
-  let draft = '', waiting = false;
+  let waiting = false;
+  const phone = matchMedia('(max-width:700px)'), roomy = matchMedia('(min-width:1100px)');
+  // 휴대폰에서는 화면을 다 덮으므로 뒤쪽 화면을 막고, 자판이 올라오면 그만큼 줄인다
+  function fit() {
+    const cover = phone.matches && !$('panel').hidden, v = window.visualViewport;
+    document.querySelectorAll('header, body > .wrap').forEach(x => { x.inert = cover; });
+    $('panel').style.height = cover && v ? v.height + 'px' : '';
+    $('panel').style.top = cover && v ? v.offsetTop + 'px' : '';
+  }
+  function showPanel(on) {
+    $('panel').hidden = !on;
+    $('fab').hidden = on || !data || !data.ai;
+    document.documentElement.classList.toggle('chatting', on);
+    fit();
+  }
+  function openChat() {
+    if (!$('ask').value && route().q) $('ask').value = route().q;
+    // 휴대폰의 뒤로 가기로 대화창만 닫히게 방문 기록을 하나 만든다
+    if (phone.matches) history.pushState({ ...history.state, chat: true }, '', location.href);
+    showPanel(true);
+    $(phone.matches ? 'panel' : 'ask').focus({ preventScroll: true });
+  }
+  function closeChat() {
+    if (history.state && history.state.chat) history.back(); else showPanel(false);
+    $('fab').focus({ preventScroll: true });
+  }
   function drawChat() {
-    const typing = document.activeElement && document.activeElement.id === 'ask';
-    $('view').innerHTML = `<button type="button" class="back" data-home>← 처음 화면</button><h1>AI에게 물어보기</h1>
-      <p class="meta">교직원용. AI의 답은 틀릴 수 있으니 함께 나오는 안내를 확인해 주세요.<br>질문은 구글 AI로 보내집니다. 이름, 연락처, 비밀번호는 쓰지 마세요.</p>
-      <div class="talk" role="log" aria-live="polite">${talk.map(x => `<div class="me">${esc(x.q)}</div>` +
-        (x.err ? `<div class="ai bad"><p>${esc(x.err)}</p></div>` : x.a ? `<div class="ai"><p>${linked(x.a)}</p>${x.guides.map(id => data.guides.find(g => g.id === id)).filter(Boolean).map(g =>
-          `<a class="ref" href="${esc(url({ g: g.id }))}" data-g="${esc(g.id)}">${esc(g.title)}</a>`).join('')}</div>` : waitBox(x))).join('')}</div>
-      <form class="chat"><textarea id="ask" rows="2" maxlength="300" aria-label="질문" placeholder="예: 태블릿에서 자꾸 음성이 나와요"></textarea><button class="btn" ${waiting ? 'disabled' : ''}>보내기</button></form>`;
-    const box = $('ask');
-    box.value = draft;
-    box.oninput = () => { draft = box.value; };
-    box.onkeydown = e => { if (e.key === 'Enter' && !e.shiftKey && !e.isComposing) { e.preventDefault(); send(); } };
-    box.form.onsubmit = e => { e.preventDefault(); send(); };
-    if (typing) box.focus({ preventScroll: true });
+    $('log').innerHTML = talk.map(x => `<div class="me">${esc(x.q)}</div>` +
+      (x.err ? `<div class="ai bad"><p>${esc(x.err)}</p></div>` : x.a ? `<div class="ai"><p>${linked(x.a)}</p>${x.guides.map(id => data.guides.find(g => g.id === id)).filter(Boolean).map(g =>
+        `<a class="ref" href="${esc(url({ g: g.id }))}" data-g="${esc(g.id)}">${esc(g.title)}</a>`).join('')}</div>` : waitBox(x))).join('');
+    $('sendBtn').disabled = waiting;
+    const mine = $('log').querySelectorAll('.me');
+    if (mine.length) $('log').parentNode.scrollTop = mine[mine.length - 1].offsetTop - 12;
   }
   // 답이 오기 전에는 안내를 보여 주지 않는다(먼저 나왔다가 답과 함께 바뀌면 헷갈림)
   const waitBox = x => `<div class="ai"><p>${x.late ? '답이 늦어지고 있습니다. 조금만 더 기다려 주세요.' : '답변 준비 중'}</p></div>`;
@@ -259,25 +291,17 @@
     return Promise.any([first, api('askAi', q, before)]).catch(e => { throw e.errors[0]; });
   }
   async function send() {
-    const q = draft.trim();
+    const q = $('ask').value.trim();
     if (!q || waiting) return;
     const one = { q, a: '', err: '', guides: [], late: false };
     const before = talk.filter(x => x.a).slice(-3).map(x => ({ q: x.q, a: x.a }));
-    talk.push(one); draft = ''; waiting = true;
-    showTalk();
-    try { const r = await askAi(q, before, () => { one.late = true; showTalk(); }); one.a = r.answer; one.guides = r.guides; }
-    catch (e) { one.err = e.name === 'AbortError' || e instanceof TypeError ? '답을 받지 못했습니다. 인터넷 연결을 확인하고 다시 물어봐 주세요.' : e.message; draft = draft || q; }
-    waiting = false;
-    showTalk();
-  }
-  function showTalk() {
-    const r = route();
-    if (!r.a || r.g) return; // 기다리는 동안 다른 화면으로 갔으면 그대로 둔다
+    talk.push(one); $('ask').value = ''; waiting = true;
     drawChat();
-    const mine = $('view').querySelectorAll('.me');
-    if (mine.length) mine[mine.length - 1].scrollIntoView({ block: 'start' });
+    try { const r = await askAi(q, before, () => { one.late = true; drawChat(); }); one.a = r.answer; one.guides = r.guides; }
+    catch (e) { one.err = e.name === 'AbortError' || e instanceof TypeError ? '답을 받지 못했습니다. 인터넷 연결을 확인하고 다시 물어봐 주세요.' : e.message; $('ask').value = $('ask').value || q; }
+    waiting = false;
+    drawChat();
   }
-
   // 글 속 주소는 누를 수 있게. 뒤에 붙은 마침표·괄호는 주소에서 뺀다
   const linked = s => String(s).split(/(https?:\/\/[^\s<>"']*[^\s<>"'.,)\]])/g)
     .map((x, i) => i % 2 ? `<a href="${esc(x)}" target="_blank" rel="noopener">${esc(x)}</a>` : esc(x)).join('');
@@ -336,7 +360,7 @@
       if (b.t === 'image') return `<figure class="${pad}"><button type="button" data-zoom aria-label="그림 크게 보기"><img data-img="${esc(b.id)}" src="${esc(data.imgBase + b.id)}=w1600" alt="${esc(b.cap || g.title + ' 화면')}"></button>${b.cap ? `<figcaption>${esc(b.cap)}</figcaption>` : ''}</figure>`;
       return '';
     }).join('');
-    $('view').innerHTML = `<button type="button" class="back" data-back="${esc(g.cat)}">← ${history.state && history.state.inside ? (history.state.fromGuide ? '보던 안내로' : history.state.fromChat ? '질문으로' : '목록으로') : esc(c ? c.name : '처음 화면')}</button>
+    $('view').innerHTML = `<button type="button" class="back" data-back="${esc(g.cat)}">← ${history.state && history.state.inside ? (history.state.fromChat ? '질문으로' : history.state.fromGuide ? '보던 안내로' : '목록으로') : esc(c ? c.name : '처음 화면')}</button>
       <article><h1>${esc(g.title)}</h1><p class="meta">${c ? esc(c.name) + ' · ' : ''}${esc(String(g.updated).slice(0, 10).replace(/-/g, '. '))} 수정</p>
       <div class="body">${body}</div><div class="foot"><button type="button" class="btn" data-copy>이 안내 링크 복사</button></div></article>`;
     $('view').querySelectorAll('img[data-img]').forEach(img => {
@@ -361,7 +385,6 @@
     if (b.tagName === 'A') { if (e.ctrlKey || e.metaKey || e.shiftKey) return; e.preventDefault(); } // 새 탭으로 열기는 그대로
     if (b.dataset.g) go({ g: b.dataset.g });
     else if (b.dataset.c) go({ c: b.dataset.c });
-    else if ('ask' in b.dataset) { if (route().q) draft = route().q; $('q').value = ''; go({ a: '1' }); $('ask').focus({ preventScroll: true }); }
     else if ('home' in b.dataset) { $('q').value = ''; go({}); }
     else if ('back' in b.dataset) { if (history.state && history.state.inside) history.back(); else go({ c: b.dataset.back }); }
     else if ('zoom' in b.dataset) {
@@ -378,6 +401,20 @@
       else prompt('아래 주소를 복사해 주세요.', link);
     }
   });
+  $('fab').onclick = openChat;
+  $('pclose').onclick = closeChat;
+  $('panel').onkeydown = e => { if (e.key === 'Escape' && !e.isComposing) closeChat(); };
+  $('ask').onkeydown = e => { if (e.key === 'Enter' && !e.shiftKey && !e.isComposing) { e.preventDefault(); send(); } };
+  $('chat').onsubmit = e => { e.preventDefault(); send(); };
+  $('log').onclick = e => {
+    const a = e.target.closest('a[data-g]');
+    if (!a || e.ctrlKey || e.metaKey || e.shiftKey) return;
+    e.preventDefault();
+    go({ g: a.dataset.g });
+    if (!roomy.matches) showPanel(false); // 안내를 가리는 폭이면 대화창을 닫는다. 문답은 남아 있다
+  };
+  phone.addEventListener('change', fit);
+  if (window.visualViewport) { visualViewport.addEventListener('resize', fit); visualViewport.addEventListener('scroll', fit); }
   $('zoom').addEventListener('click', () => $('zoom').close());
   $('home').onclick = () => { $('q').value = ''; go({}); };
   $('clear').onclick = () => { $('q').value = ''; go({}); $('q').focus(); };
@@ -387,7 +424,11 @@
     if (route().q) history.replaceState(history.state, '', url({ q })); else history.pushState({ inside: true }, '', url({ q }));
     draw();
   });
-  addEventListener('popstate', () => { $('q').blur(); if ($('zoom').open) $('zoom').close(); draw(); });
+  addEventListener('popstate', () => {
+    $('q').blur(); if ($('zoom').open) $('zoom').close();
+    if (history.state && history.state.chat) showPanel(true); else if (phone.matches) showPanel(false);
+    if (location.search !== drawn) draw(); // 대화창만 닫았으면 보던 자리를 그대로 둔다
+  });
 
   /* ---------- 시작: 지난번 내용을 바로 보여 주고, 새 내용을 받아 바뀌었으면 다시 그린다 ---------- */
   function fail(msg) { $('err').textContent = msg; $('err').hidden = false; }
