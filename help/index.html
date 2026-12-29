@@ -34,6 +34,11 @@
   .ico svg { width:24px; height:24px; fill:none; stroke:currentColor; stroke-width:1.8; stroke-linecap:round; stroke-linejoin:round; }
   .cat b { display:block; font-size:17px; line-height:1.4; }
   .cat span span { color:var(--sub); font-size:14px; line-height:1.4; display:block; }
+  .cat.main { grid-column:1/-1; background:var(--main); border-color:var(--main); color:#fff; box-shadow:0 4px 14px rgba(11,95,71,.28); }
+  .cat.main:hover { background:#094c39; }
+  .cat.main b { font-size:20px; }
+  .cat.main span span { color:#fff; font-size:15px; }
+  .cat.main .ico { background:#fff; color:var(--main); }
   .rows { display:grid; gap:8px; }
   .row { display:flex; justify-content:space-between; gap:12px; align-items:center; width:100%; text-align:left; background:#fff; border:1px solid var(--line); border-radius:10px; padding:14px 16px; min-height:54px; }
   .row small { display:block; color:var(--sub); font-size:13px; }
@@ -184,6 +189,7 @@
   }
 
   /* ---------- 그리기 ---------- */
+  const MAIN_CAT = 'c-pcset'; // 첫 화면에서 강조하는 카테고리(순서는 카테고리 탭의 '순서')
   const catOf = g => data.cats.find(c => c.id === g.cat);
   const rows = (list, withCat) => '<div class="rows">' + list.map(g =>
     `<button type="button" class="row" data-g="${esc(g.id)}"><span>${esc(g.title)}${withCat && catOf(g) ? `<small>${esc(catOf(g).name)}</small>` : ''}</span></button>`).join('') + '</div>';
@@ -218,7 +224,7 @@
     const cats = data.cats.map(x => ({ x, n: data.guides.filter(y => y.cat === x.id).length })).filter(o => o.n);
     const top = data.guides.filter(x => x.top).slice(0, 8);
     $('view').innerHTML = '<p class="meta" style="margin-bottom:14px">질문과 해결방안은 계속 업데이트됩니다.</p>' + (data.ai && cats.length ? '<section>' + askRow + '</section>' : '') + (cats.length ? '<section><h2>카테고리</h2><div class="cats">' + cats.map(({ x, n }) =>
-      `<button type="button" class="cat" data-c="${esc(x.id)}"><span class="ico"><svg viewBox="0 0 24 24" aria-hidden="true">${ICONS[x.icon] || ICONS.help}</svg></span><span><b>${esc(x.name)}</b><span>${x.desc ? esc(x.desc) + ' · ' : ''}${n}건</span></span></button>`).join('') + '</div></section>'
+      `<button type="button" class="cat${x.id === MAIN_CAT ? ' main' : ''}" data-c="${esc(x.id)}"><span class="ico"><svg viewBox="0 0 24 24" aria-hidden="true">${ICONS[x.icon] || ICONS.help}</svg></span><span><b>${esc(x.name)}</b><span>${x.desc ? esc(x.desc) + ' · ' : ''}${n}건</span></span></button>`).join('') + '</div></section>'
       : '<p class="empty">아직 등록된 안내가 없습니다.</p>') +
       (top.length ? '<section><h2>자주 찾는 안내</h2>' + rows(top, true) + '</section>' : '');
   }
