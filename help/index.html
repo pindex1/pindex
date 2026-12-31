@@ -91,6 +91,7 @@
   thead th { background:var(--soft); border-top:0; } tbody tr:last-child > * { border-bottom:0; }
   .foot { display:flex; flex-wrap:wrap; gap:10px; justify-content:space-between; align-items:center; border-top:1px solid var(--line); margin-top:26px; padding-top:18px; }
   .btn { background:#fff; border:1px solid #b9c8c1; color:var(--main); border-radius:10px; padding:9px 16px; font-weight:600; }
+  .votes { display:flex; flex-wrap:wrap; gap:8px; align-items:center; min-height:46px; }
   .btn:hover { border-color:var(--main); }
   .contact { margin-top:32px; background:var(--soft); border-radius:14px; padding:18px 22px; }
   .contact b { display:block; }
@@ -141,7 +142,7 @@
 <button id="fab" type="button" hidden><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 4h16a1.5 1.5 0 0 1 1.5 1.5v10A1.5 1.5 0 0 1 20 17h-8l-5 4v-4H4a1.5 1.5 0 0 1-1.5-1.5v-10A1.5 1.5 0 0 1 4 4z"/><path d="M7.5 9h9M7.5 12.5h5"/></svg>AI에게 묻기</button>
 <section id="panel" role="dialog" aria-labelledby="ptitle" tabindex="-1" hidden>
   <div class="ptop"><h2 id="ptitle">AI에게 묻기</h2><button id="pclose" type="button">닫기</button></div>
-  <div class="talk"><p class="meta">교직원용. 등록된 안내를 찾아 답합니다. AI의 답은 틀릴 수 있으니 함께 나오는 안내를 확인해 주세요.<br>질문은 구글 AI로 보내집니다. 이름, 연락처, 비밀번호는 쓰지 마세요.</p><div id="log" role="log" aria-live="polite" style="display:contents"></div></div>
+  <div class="talk"><p class="meta">교직원용. 등록된 안내를 찾아 답합니다. AI의 답은 틀릴 수 있으니 함께 나오는 안내를 확인해 주세요.<br>질문은 구글 AI로 보내집니다. 이름, 연락처, 비밀번호는 쓰지 마세요.<br>안내에 없는 질문은 내용을 보충하려고 저장합니다. 누가 물었는지는 남지 않습니다.</p><div id="log" role="log" aria-live="polite" style="display:contents"></div></div>
   <form class="chat" id="chat"><textarea id="ask" rows="2" maxlength="300" aria-label="질문" placeholder="예: 태블릿에서 자꾸 음성이 나와요"></textarea><button class="btn" id="sendBtn">보내기</button></form>
 </section>
 <dialog id="zoom" aria-label="그림 크게 보기"><button class="x" type="button">닫기</button><img alt=""></dialog>
@@ -183,6 +184,44 @@
       if (!j.ok) throw new Error(j.error);
       return j.data;
     } finally { clearTimeout(timer); }
+  }
+
+  /* ---------- 이용 기록: 건수와 못 찾은 질문만. 모아서 보내고, 실패해도 화면에는 영향이 없다 ---------- */
+  // 관리자 화면의 '안내 페이지 열기'(me=1)로 연 기기는 통계에서 뺀다. 주소를 복사해 나눠 줘도 되게 바로 지운다
+  if (first.get('me') === '1') {
+    store.set('nolog', '1');
+    first.delete('me'); history.replaceState(history.state, '', location.pathname + '?' + first);
+  }
+  const counted = new Set(), voted = {};
+  let queue = [], queueTimer;
+  function log(k, id, v) {
+    if (!data || !data.log || store.get('nolog')) return;
+    const key = [k, id, v].join('|');
+    if (k !== 'ask' && counted.has(key)) return; // 화면을 새로 열기 전에는 같은 것을 한 번만 센다
+    counted.add(key);
+    queue.push({ k, id, v });
+    clearTimeout(queueTimer); queueTimer = setTimeout(sendLog, 3000);
+  }
+  function sendLog() {
+    clearTimeout(queueTimer);
+    if (!queue.length) return;
+    const args = [queue.splice(0, 30)];
+    fetch(API, { method: 'POST', credentials: 'omit', keepalive: true, body: JSON.stringify({ fn: 'logUse', args }) }).catch(() => {});
+  }
+  document.addEventListener('visibilitychange', () => { if (document.hidden) sendLog(); });
+  addEventListener('pagehide', sendLog);
+  // 한 기기는 하루에 한 번만 방문으로 센다
+  function logVisit() {
+    const day = new Date().toLocaleDateString('sv');
+    if (!data.log || store.get('day') === day) return;
+    store.set('day', day); log('visit');
+  }
+  // 글자를 다 쓴 뒤에도 결과가 없는 검색어만 남긴다
+  let missTimer;
+  function logSearch() {
+    clearTimeout(missTimer);
+    const q = $('q').value.trim();
+    missTimer = setTimeout(() => { if (q.length > 1 && route().q === q && !search(q).length) log('search', undefined, q); }, 2500);
   }
 
   /* ---------- 주소: ?s=학교&c=카테고리 또는 &g=안내 ---------- */
@@ -229,6 +268,7 @@
   function draw() {
     if (!data) return;
     drawn = location.search;
+    logVisit();
     $('fab').hidden = !data.ai || !$('panel').hidden;
     document.documentElement.classList.toggle('hasai', !!data.ai);
     const r = route();
@@ -245,7 +285,7 @@
     if (r.q) {
       const list = search(r.q);
       $('view').innerHTML = `<h2>‘${esc(r.q)}’ 검색 결과 ${list.length}건</h2>` +
-        (list.length ? rows(list, true) : '<p class="empty">맞는 안내가 없습니다. 더 짧은 낱말로 찾거나 카테고리에서 골라 보세요.' + (data.ai ? '<br>오른쪽 아래 ‘AI에게 묻기’로 물어볼 수도 있습니다.' : '') + '<br><br><button type="button" class="btn" data-home>카테고리 보기</button></p>');
+        (list.length ? rows(list, true) : '<p class="empty">맞는 안내가 없습니다. 더 짧은 낱말로 찾거나 카테고리에서 골라 보세요.' + (data.ai ? '<br>오른쪽 아래 ‘AI에게 묻기’로 물어볼 수도 있습니다.' : '') + (data.log ? '<br>찾지 못한 검색어는 안내를 보충하는 데 씁니다.' : '') + '<br><br><button type="button" class="btn" data-home>카테고리 보기</button></p>');
       return;
     }
     if (c) {
@@ -317,7 +357,7 @@
     const before = talk.filter(x => x.a).slice(-3).map(x => ({ q: x.q, a: x.a }));
     talk.push(one); $('ask').value = ''; waiting = true;
     drawChat();
-    try { const r = await askAi(q, before, () => { one.late = true; drawChat(); }); one.a = r.answer; one.guides = r.guides; }
+    try { const r = await askAi(q, before, () => { one.late = true; drawChat(); }); one.a = r.answer; one.guides = r.guides; log('ask'); if (!r.found) log('ai', undefined, q); }
     catch (e) { one.err = e.name === 'AbortError' || e instanceof TypeError ? '답을 받지 못했습니다. 인터넷 연결을 확인하고 다시 물어봐 주세요.' : e.message; $('ask').value = $('ask').value || q; }
     waiting = false;
     drawChat();
@@ -357,11 +397,15 @@
     return `<div class="${pad}">${out}</div>`;
   }
 
+  const votes = id => voted[id] ? `<span role="status">${voted[id] === 'good' ? '의견을 남겼습니다. 고맙습니다.' : '의견을 남겼습니다. 담당자에게 문의해 주세요.'}</span>` :
+    '<button type="button" class="btn" data-vote="good">해결됐어요</button><button type="button" class="btn" data-vote="bad">해결 안 됐어요</button>';
+
   function drawGuide(g) {
     if (!g) {
       $('view').innerHTML = '<p class="empty">없어졌거나 비공개로 바뀐 안내입니다.<br><br><button type="button" class="btn" data-home>처음 화면으로</button></p>';
       return;
     }
+    log('view', g.id);
     const c = catOf(g);
     let n = 0;
     const isLink = b => b && b.t === 'link' && /^https?:\/\//i.test(b.url);
@@ -382,7 +426,7 @@
     }).join('');
     $('view').innerHTML = `<button type="button" class="back" data-back="${esc(g.cat)}">${history.state && history.state.inside ? (history.state.fromChat ? '질문으로' : history.state.fromGuide ? '보던 안내로' : '목록으로') : esc(c ? c.name : '처음 화면')}</button>
       <article><h1>${esc(g.title)}</h1><p class="meta">${c ? esc(c.name) + ' · ' : ''}${esc(String(g.updated).slice(0, 10).replace(/-/g, '. '))} 수정</p>
-      <div class="body">${body}</div><div class="foot"><button type="button" class="btn" data-copy>이 안내 링크 복사</button></div></article>`;
+      <div class="body">${body}</div><div class="foot">${data.log ? `<div class="votes">${votes(g.id)}</div>` : ''}<button type="button" class="btn" data-copy>이 안내 링크 복사</button></div></article>`;
     $('view').querySelectorAll('img[data-img]').forEach(img => {
       img.onerror = async () => { // 드라이브 주소가 막히면 서버에서 직접 받는다
         img.onerror = () => { img.alt = '그림을 불러오지 못했습니다'; };
@@ -415,6 +459,11 @@
       to.style.maxWidth = wide ? 'none' : ''; to.style.width = wide ? Math.min(from.naturalWidth, innerWidth * 2.2) + 'px' : '';
       $('zoom').showModal();
     }
+    else if (b.dataset.vote) {
+      const id = route().g, box = b.parentNode;
+      voted[id] = b.dataset.vote; log(b.dataset.vote, id);
+      box.innerHTML = votes(id);
+    }
     else if ('copy' in b.dataset) {
       const link = location.origin + url({ g: route().g });
       if (await copy(link)) { b.textContent = '복사했습니다'; setTimeout(() => { b.textContent = '이 안내 링크 복사'; }, 2000); }
@@ -443,6 +492,7 @@
     // 검색을 시작할 때만 방문 기록을 하나 만들고, 글자를 더 쓰는 동안은 고쳐 쓴다
     if (route().q) history.replaceState(history.state, '', url({ q })); else history.pushState({ inside: true }, '', url({ q }));
     draw();
+    logSearch();
   });
   addEventListener('popstate', () => {
     $('q').blur(); if ($('zoom').open) $('zoom').close();
